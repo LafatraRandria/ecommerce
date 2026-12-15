@@ -1,5 +1,4 @@
 <?php
-// public/index.php : point d'entrée unique (routes)
 require __DIR__ . '/../vendor/autoload.php';
 require __DIR__ . '/../app/helpers.php';
 require __DIR__ . '/../app/models/categorie.php';
@@ -13,7 +12,7 @@ Flight::register('db', 'PDO', ['sqlite:' . __DIR__ . '/../data/shop.db'], functi
     $pdo->exec('PRAGMA foreign_keys = ON');
 });
 
-// Page introuvable (utilisée par Flight::notFound())
+
 Flight::map('notFound', function () {
     ob_start();
     page('404', [], 'Page introuvable');
@@ -21,11 +20,7 @@ Flight::map('notFound', function () {
     Flight::response()->clearBody()->status(404)->write($html)->send();
 });
 
-// =====================================================================
-// Boutique
-// =====================================================================
 
-// Accueil : bannière + un carrousel par catégorie (les 3 premières)
 Flight::route('/', function () {
     $sections = [];
     foreach (array_slice(liste_categories(), 0, 3) as $cat) {
@@ -37,7 +32,7 @@ Flight::route('/', function () {
     page('home', ['sections' => $sections], 'Accueil');
 });
 
-// Étape 2 : produits d'une catégorie
+
 Flight::route('/categorie/@id:[0-9]+', function ($id) {
     $categorie = trouver_categorie($id);
     if (!$categorie) {
@@ -48,7 +43,7 @@ Flight::route('/categorie/@id:[0-9]+', function ($id) {
     page('produits', ['categorie' => $categorie, 'produits' => $produits], $categorie['nom']);
 });
 
-// Étape 3 : fiche produit
+
 Flight::route('/produit/@id:[0-9]+', function ($id) {
     $produit = fiche_produit($id);
     if (!$produit) {
@@ -62,20 +57,15 @@ Flight::route('/produit/@id:[0-9]+', function ($id) {
     page('fiche', ['produit' => $produit, 'photos' => $photos], $produit['nom']);
 });
 
-// =====================================================================
-// Backoffice : produits (étapes 4 à 7)
-// =====================================================================
 
 Flight::route('/admin', function () {
     Flight::redirect('/admin/produits');
 });
 
-// Étape 4 : liste
 Flight::route('GET /admin/produits', function () {
     admin_page('admin/produits_liste', ['produits' => liste_produits()], 'Produits');
 });
 
-// Lit les champs du formulaire produit
 function donnees_formulaire_produit() {
     $d = Flight::request()->data;
     return [
@@ -87,7 +77,7 @@ function donnees_formulaire_produit() {
     ];
 }
 
-// Étape 4 : formulaire d'ajout
+
 Flight::route('GET /admin/produits/ajout', function () {
     $produit = ['nom' => '', 'prix' => '', 'description' => '', 'note' => 5, 'categorie_id' => 0];
     admin_page('admin/produit_form', [
@@ -108,7 +98,6 @@ Flight::route('POST /admin/produits/ajout', function () {
     $erreurs = array_merge(valider_produit($produit, count($fichiers)), $erreursFichiers);
 
     if ($erreurs) {
-        // On réaffiche le formulaire avec les messages et les valeurs saisies, rien n'est enregistré
         admin_page('admin/produit_form', [
             'titre_page' => 'Ajouter un produit',
             'action'     => '/admin/produits/ajout',
@@ -129,7 +118,7 @@ Flight::route('POST /admin/produits/ajout', function () {
     Flight::redirect('/admin/produits');
 });
 
-// Étape 5 : formulaire de modification (même vue que l'ajout)
+
 Flight::route('GET /admin/produits/@id:[0-9]+/modifier', function ($id) {
     $produit = fiche_produit($id);
     if (!$produit) {
@@ -146,7 +135,7 @@ Flight::route('GET /admin/produits/@id:[0-9]+/modifier', function ($id) {
     ], 'Modifier le produit');
 });
 
-// Étape 5 + 6 + 7 : mise à jour
+
 Flight::route('POST /admin/produits/@id:[0-9]+/modifier', function ($id) {
     if (!fiche_produit($id)) {
         Flight::notFound();
@@ -156,7 +145,6 @@ Flight::route('POST /admin/produits/@id:[0-9]+/modifier', function ($id) {
     $produit = donnees_formulaire_produit();
     $photosActuelles = photos_produit($id);
 
-    // Photos cochées pour suppression (uniquement celles qui appartiennent à ce produit)
     $idsActuels = array_column($photosActuelles, 'id');
     $coches = $_POST['suppr_photos'] ?? [];
     $coches = is_array($coches) ? array_map('intval', $coches) : [];
@@ -164,7 +152,7 @@ Flight::route('POST /admin/produits/@id:[0-9]+/modifier', function ($id) {
 
     [$fichiers, $erreursFichiers] = fichiers_envoyes('photos');
 
-    // Nombre de photos après enregistrement
+
     $nbPhotos = count($photosActuelles) - count($coches) + count($fichiers);
     $erreurs = array_merge(valider_produit($produit, $nbPhotos), $erreursFichiers);
 
@@ -190,7 +178,7 @@ Flight::route('POST /admin/produits/@id:[0-9]+/modifier', function ($id) {
     Flight::redirect('/admin/produits');
 });
 
-// Étape 6 : suppression (POST uniquement, jamais en GET)
+
 Flight::route('POST /admin/produits/@id:[0-9]+/supprimer', function ($id) {
     if (fiche_produit($id)) {
         supprimer_produit($id);
@@ -198,9 +186,7 @@ Flight::route('POST /admin/produits/@id:[0-9]+/supprimer', function ($id) {
     Flight::redirect('/admin/produits');
 });
 
-// =====================================================================
-// Backoffice : catégories (étape 7)
-// =====================================================================
+
 
 Flight::route('GET /admin/categories', function () {
     admin_page('admin/categories_liste', [
